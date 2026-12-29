@@ -34,9 +34,28 @@ window.queueSave = function(){
   timer=setTimeout(push,1500);
 };
 function awal(){var s=defaultState();s.mig=4;s.cohorts=[{key:"K1",name:"Kelompok 1",n:10,birth:todayISO(),strain:"isa",feedSrc:"isa",factor:1,w12:1030,tujuan:"",hargaDoc:0,adj:1,_t:0}];return s}
-window.viewData=function(){return'<h2>Akun dan data</h2><div class="card"><p>Masuk sebagai <b>'+esc(auth.currentUser.email)+'</b></p><button class="btn" id="out">Keluar</button></div><div class="card"><h3>Cadangan</h3><div class="grid"><button class="btn" data-act="expJSON">Unduh cadangan (JSON)</button><label class="btn">Pulihkan dari cadangan<input type="file" accept=".json" id="impF" hidden></label></div></div>'};
+window.viewData=function(){return'<h2>Akun dan data</h2><div class="card"><p>Masuk sebagai <b>'+esc(auth.currentUser.email)+'</b></p><button class="btn" id="out">Keluar</button></div><div class="card"><h3>Cadangan</h3><div class="grid"><button class="btn" data-act="expJSON">Unduh cadangan (JSON)</button><button class="btn" id="pulih">Pulihkan dari cadangan</button></div></div>'};
 document.addEventListener("click",function(e){if(e.target.id==="out"){clearTimeout(timer);Promise.race([sync.dirty?push():Promise.resolve(),new Promise(function(r){setTimeout(r,3000)})]).then(function(){return auth.signOut()}).catch(gagal)}});
 
+var pilih=document.createElement("input");pilih.type="file";pilih.hidden=true;document.body.appendChild(pilih);
+document.addEventListener("click",function(e){if(e.target.id==="pulih"){pilih.value="";pilih.click()}});
+pilih.onchange=function(){
+  var f=pilih.files[0];if(!f||!uidNow)return;
+  var rd=new FileReader();
+  rd.onerror=function(){alert("File tidak bisa dibaca.")};
+  rd.onload=function(){
+    try{
+      var o=JSON.parse(rd.result);if(!o||!Array.isArray(o.cohorts))throw new Error("bukan file cadangan Catatan Kandang");
+      mergeState(o);
+      if(!o.cohorts.some(function(c){return c.key==="K1"}))state.cohorts=state.cohorts.filter(function(c){return c.key!=="K1"||c._t||dipakai("K1")});
+      ui.cohort=(activeCohorts()[0]||state.cohorts[0]).key;migrate();
+      queueSave();clearTimeout(timer);push();
+      ui.tab="home";render();
+      alert("Data dipulihkan: "+o.cohorts.length+" kelompok, "+Object.keys(o.daily||{}).length+" catatan harian.");
+    }catch(x){console.error("[DATA] Gagal memulihkan:",x.name);alert("Gagal memulihkan: "+x.message)}
+  };
+  rd.readAsText(f);
+};
 function keluarHalaman(){sync.dirty=false;location.reload()}
 function show(){
   log("[APP] Initializing dashboard");
