@@ -6,7 +6,7 @@ var masalah=!window.firebase?"Gagal memuat Firebase. Cek internet, lalu muat ula
 var auth=null,db=null,ref=null,uidNow=null,ready=false,timer=null,started=false;
 if(!masalah){try{firebase.initializeApp(C);auth=firebase.auth();db=firebase.firestore()}catch(e){masalah="Konfigurasi Firebase salah: "+e.message}}
 if(masalah)msg(masalah);
-var ERR={"auth/invalid-credential":"Email atau password salah.","auth/email-already-in-use":"Email sudah terdaftar, silakan login.","auth/weak-password":"Password minimal 6 karakter.","auth/invalid-email":"Format email salah.","auth/popup-blocked":"Popup diblokir. Buka di Chrome.","auth/unauthorized-domain":"Domain belum diizinkan di Firebase."};
+var ERR={"auth/invalid-credential":"Email atau password salah.","auth/email-already-in-use":"Email sudah terdaftar, silakan login.","auth/weak-password":"Password minimal 6 karakter.","auth/invalid-email":"Format email salah.","auth/popup-blocked":"Popup diblokir. Buka di Chrome.","auth/unauthorized-domain":"Domain belum diizinkan. Tambahkan "+location.hostname+" di Firebase > Authentication > Settings > Authorized domains."};
 function gagal(e){msg(ERR[e.code]||("Gagal: "+(e.code||e.message)))}
 function keep(){return auth.setPersistence(el("rem").checked?"local":"session")}
 el("go").onclick=function(){if(masalah){alert(masalah);return}var e=el("em").value.trim(),p=el("pw").value;if(!e||!p){msg("Isi email dan password.");return}msg("Memproses...");keep().then(function(){return daftar?auth.createUserWithEmailAndPassword(e,p):auth.signInWithEmailAndPassword(e,p)}).catch(gagal)};
@@ -58,7 +58,11 @@ if(auth){log("[AUTH] Firebase initialized");auth.onAuthStateChanged(function(u){
     if(localStorage.getItem("kandang-dirty-"+u.uid))sync.dirty=true}catch(e){console.warn("[DATA] Cache lokal rusak, diabaikan")}
   show();
   if(!cache)banner("Mengambil data Anda dari cloud...");
-  var lambat=setTimeout(function(){if(!ready)banner("Data cloud belum terbaca. Cek internet dan pastikan Firestore Database sudah dibuat. Catatan baru disimpan di HP dulu.")},10000);
+  var lambat=setTimeout(function(){if(ready)return;
+    var t="Data cloud belum terbaca. Catatan baru disimpan di HP dulu.";
+    banner(t);status("Belum tersinkron",true);
+    ref.get({source:"server"}).catch(function(e){if(ready)return;console.error("[DATA] Cek server:",e.code,e.message);banner(t+" Kode: "+e.code+". "+e.message)});
+  },10000);
   log("[DATA] Loading user data");
   ref.onSnapshot({includeMetadataChanges:true},function(d){
     if(d.metadata.hasPendingWrites||(d.metadata.fromCache&&!d.exists))return;
