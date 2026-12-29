@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "app.vercel.almahyrafarm.twa",
+        "sha256_cert_fingerprints": ["4C:AC:D7:17:57:93:74:11:1A:7E:1C:E9:7E:2D:58:8A:05:8C:42:84:EE:DA:19:80:4C:0E:11:92:BC:2D:3D:E9"]
+      }
+    }]
